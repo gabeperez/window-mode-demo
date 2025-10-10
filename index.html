@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Window Mode Demo - Look Into the Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: white;
+            overflow: hidden;
+        }
+        
+        #canvas-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #three-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #video {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 200px;
+            height: 150px;
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            object-fit: cover;
+            z-index: 10;
+        }
+        
+        #instructions {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #00ff88;
+            max-width: 300px;
+            z-index: 10;
+        }
+        
+        #instructions h1 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #00ff88;
+        }
+        
+        #instructions p {
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+        
+        #status {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #00ff88;
+            z-index: 10;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            color: #00ff88;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container">
+        <canvas id="three-canvas"></canvas>
+        <video id="video" autoplay playsinline></video>
+        
+        <div id="instructions">
+            <h1>🪟 Window Mode</h1>
+            <p>Move your head around to look into the 3D portal!</p>
+            <p><strong>Tip:</strong> The effect works best if you move side to side and up and down.</p>
+        </div>
+        
+        <div id="status">Initializing...</div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { FaceLandmarker, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0';
+
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('three-canvas');
+        const statusEl = document.getElementById('status');
+
+        let scene, camera, renderer;
+        let faceLandmarker;
+        let lastFacePosition = { x: 0, y: 0, z: 60 };
+        let smoothedFacePosition = { x: 0, y: 0, z: 60 };
+        const objects = [];
+        
+        // Screen dimensions in cm (adjust for your monitor)
+        const SCREEN_WIDTH_CM = 34;
+        const SCREEN_HEIGHT_CM = 19;
+        
+        // Webcam FOV (typical webcam horizontal FOV)
+        const WEBCAM_FOV = 60;
+
+        async function initMediaPipe() {
+            statusEl.textContent = 'Loading MediaPipe...';
+            const vision = await FilesetResolver.forVisionTasks(
+                'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm'
+            );
+            
+            faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+                baseOptions: {
+                    modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+                    delegate: 'GPU'
+                },
+                outputFaceBlendshapes: false,
+                runningMode: 'VIDEO',
+                numFaces: 1
+            });
+            
+            statusEl.textContent = 'MediaPipe loaded!';
+        }
+
+        async function initWebcam() {
+            statusEl.textContent = 'Requesting webcam...';
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: 1280, 
+                        height: 720,
+                        facingMode: 'user'
+                    } 
+                });
+                video.srcObject = stream;
+                await video.play();
+                statusEl.textContent = 'Webcam active! Move your head around!';
+            } catch (err) {
+                statusEl.textContent = 'Error: Could not access webcam';
+                console.error(err);
+            }
+        }
+
+        function initThreeJS() {
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000510);
+            scene.fog = new THREE.Fog(0x000510, 50, 200);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(
+                50,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            camera.position.z = 60;
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: canvas, 
+                antialias: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const pointLight1 = new THREE.PointLight(0x00ff88, 1, 100);
+            pointLight1.position.set(10, 10, 10);
+            scene.add(pointLight1);
+
+            const pointLight2 = new THREE.PointLight(0xff0088, 1, 100);
+            pointLight2.position.set(-10, -10, 10);
+            scene.add(pointLight2);
+
+            // Create floating objects
+            createFloatingObjects();
+
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function createFloatingObjects() {
+            const geometries = [
+                new THREE.BoxGeometry(4, 4, 4),
+                new THREE.SphereGeometry(2.5, 32, 32),
+                new THREE.TetrahedronGeometry(3),
+                new THREE.OctahedronGeometry(3),
+                new THREE.TorusGeometry(2, 0.8, 16, 100),
+                new THREE.ConeGeometry(2, 5, 32)
+            ];
+
+            const colors = [
+                0x00ff88, 0xff0088, 0x0088ff, 
+                0xffff00, 0xff8800, 0x88ff00
+            ];
+
+            for (let i = 0; i < 15; i++) {
+                const geometry = geometries[Math.floor(Math.random() * geometries.length)];
+                const material = new THREE.MeshStandardMaterial({
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    roughness: 0.3,
+                    metalness: 0.7,
+                    emissive: colors[Math.floor(Math.random() * colors.length)],
+                    emissiveIntensity: 0.2
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                
+                // Random position in a box
+                mesh.position.set(
+                    (Math.random() - 0.5) * 40,
+                    (Math.random() - 0.5) * 30,
+                    (Math.random() - 0.5) * 40 - 10
+                );
+
+                // Random rotation
+                mesh.rotation.set(
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI
+                );
+
+                // Random rotation speed
+                mesh.userData = {
+                    rotationSpeed: {
+                        x: (Math.random() - 0.5) * 0.02,
+                        y: (Math.random() - 0.5) * 0.02,
+                        z: (Math.random() - 0.5) * 0.02
+                    }
+                };
+
+                scene.add(mesh);
+                objects.push(mesh);
+            }
+
+            // Add a grid for reference
+            const gridHelper = new THREE.GridHelper(50, 20, 0x00ff88, 0x004433);
+            gridHelper.position.y = -15;
+            scene.add(gridHelper);
+        }
+
+        function estimateFacePosition(landmarks) {
+            if (!landmarks || landmarks.length === 0) return null;
+
+            const faceLandmarks = landmarks[0];
+            
+            // Get eye landmarks (left eye: 33, right eye: 263)
+            const leftEye = faceLandmarks[33];
+            const rightEye = faceLandmarks[263];
+            
+            if (!leftEye || !rightEye) return null;
+
+            // Calculate center of eyes (in normalized coordinates 0-1)
+            const eyeCenterX = (leftEye.x + rightEye.x) / 2;
+            const eyeCenterY = (leftEye.y + rightEye.y) / 2;
+
+            // Calculate eye distance in normalized coordinates
+            const eyeDistanceNorm = Math.sqrt(
+                Math.pow(rightEye.x - leftEye.x, 2) + 
+                Math.pow(rightEye.y - leftEye.y, 2)
+            );
+
+            // Estimate distance based on apparent eye distance
+            // Average human eye distance is ~6.3cm
+            const REAL_EYE_DISTANCE_CM = 6.3;
+            const focalLength = video.videoWidth / (2 * Math.tan((WEBCAM_FOV * Math.PI / 180) / 2));
+            const distanceZ = (REAL_EYE_DISTANCE_CM * focalLength) / (eyeDistanceNorm * video.videoWidth);
+
+            // Convert normalized coordinates to cm (relative to screen center)
+            const x = (eyeCenterX - 0.5) * SCREEN_WIDTH_CM;
+            const y = (0.5 - eyeCenterY) * SCREEN_HEIGHT_CM;
+
+            return { x, y, z: distanceZ };
+        }
+
+        function setOffAxisProjection(facePos) {
+            const aspect = window.innerWidth / window.innerHeight;
+            const near = 0.1;
+            const far = 1000;
+
+            // Screen dimensions
+            const screenWidth = SCREEN_WIDTH_CM;
+            const screenHeight = SCREEN_HEIGHT_CM;
+
+            // Calculate frustum
+            const depth = facePos.z;
+            const left = (-screenWidth / 2 - facePos.x) * near / depth;
+            const right = (screenWidth / 2 - facePos.x) * near / depth;
+            const bottom = (-screenHeight / 2 - facePos.y) * near / depth;
+            const top = (screenHeight / 2 - facePos.y) * near / depth;
+
+            // Set custom projection matrix
+            camera.projectionMatrix.makePerspective(left, right, top, bottom, near, far);
+            
+            // Set camera position to face position
+            camera.position.set(facePos.x, facePos.y, facePos.z);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function smoothPosition(current, target, smoothing = 0.15) {
+            return {
+                x: current.x + (target.x - current.x) * smoothing,
+                y: current.y + (target.y - current.y) * smoothing,
+                z: current.z + (target.z - current.z) * smoothing
+            };
+        }
+
+        async function detectFace() {
+            if (!faceLandmarker || !video.readyState === 4) {
+                requestAnimationFrame(detectFace);
+                return;
+            }
+
+            const startTimeMs = performance.now();
+            const results = await faceLandmarker.detectForVideo(video, startTimeMs);
+
+            if (results.faceLandmarks && results.faceLandmarks.length > 0) {
+                const facePos = estimateFacePosition(results.faceLandmarks);
+                if (facePos) {
+                    lastFacePosition = facePos;
+                }
+            }
+
+            requestAnimationFrame(detectFace);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Smooth the face position
+            smoothedFacePosition = smoothPosition(smoothedFacePosition, lastFacePosition);
+
+            // Apply off-axis projection
+            setOffAxisProjection(smoothedFacePosition);
+
+            // Rotate objects
+            objects.forEach(obj => {
+                obj.rotation.x += obj.userData.rotationSpeed.x;
+                obj.rotation.y += obj.userData.rotationSpeed.y;
+                obj.rotation.z += obj.userData.rotationSpeed.z;
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Initialize everything
+        async function init() {
+            await initMediaPipe();
+            await initWebcam();
+            initThreeJS();
+            detectFace();
+            animate();
+        }
+
+        init();
+    </script>
+</body>
+</html>
