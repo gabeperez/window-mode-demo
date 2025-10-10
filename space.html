@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Space - Window Mode</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="container">
+        <canvas id="webglCanvas"></canvas>
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="faceCanvas"></canvas>
+        
+        <div id="instructions">
+            <h1>🌌 Deep Space Window</h1>
+            <p>Look around a cosmic scene with planets and asteroids!</p>
+            <button id="startButton">Start Experience</button>
+            <br><br>
+            <a href="index.html" style="color: #666; text-decoration: none; font-size: 14px;">← Back to menu</a>
+        </div>
+        
+        <div id="status">Initializing...</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+    <script type="module" src="space.js"></script>
+</body>
+</html>

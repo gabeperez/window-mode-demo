@@ -3,25 +3,143 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Window Mode Demo - 3D Portal</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Window Mode Demos - Choose Your Experience</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            font-size: 1.2em;
+            margin-bottom: 50px;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .card-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .card p {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .info {
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 20px;
+            color: white;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        
+        .info p {
+            margin-bottom: 10px;
+        }
+        
+        .info a {
+            color: #ffd700;
+            text-decoration: none;
+        }
+        
+        .info a:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 <body>
-    <div id="container">
-        <canvas id="webglCanvas"></canvas>
-        <video id="webcam" autoplay playsinline></video>
-        <canvas id="faceCanvas"></canvas>
+    <div class="container">
+        <h1>🪟 Window Mode Demos</h1>
+        <p class="subtitle">Choose your 3D experience - move your head to look around!</p>
         
-        <div id="instructions">
-            <h1>3D Window Mode Demo</h1>
-            <p>Allow camera access and move your head to look around the 3D space!</p>
-            <button id="startButton">Start Experience</button>
+        <div class="grid">
+            <a href="shapes.html" class="card">
+                <div class="card-icon">🔷</div>
+                <h2>Geometric Shapes</h2>
+                <p>Floating colorful geometric objects in a minimal space. The original demo.</p>
+            </a>
+            
+            <a href="space.html" class="card">
+                <div class="card-icon">🌌</div>
+                <h2>Deep Space</h2>
+                <p>Explore a cosmic scene with planets, asteroids, and distant stars.</p>
+            </a>
+            
+            <a href="tron.html" class="card">
+                <div class="card-icon">🎮</div>
+                <h2>Retro Arcade</h2>
+                <p>Enter a neon-lit world of wireframe mountains and glowing grids.</p>
+            </a>
+            
+            <a href="sea.html" class="card">
+                <div class="card-icon">🌊</div>
+                <h2>Underwater</h2>
+                <p>Dive into an ocean scene with coral, fish, and bubbles.</p>
+            </a>
         </div>
         
-        <div id="status">Initializing...</div>
+        <div class="info">
+            <p><strong>💡 How it works:</strong> Your webcam tracks your face position and adjusts the 3D perspective in real-time.</p>
+            <p>Move your head left/right/up/down to peek around objects!</p>
+            <p><a href="https://github.com/gabeperez/window-mode-demo" target="_blank">View on GitHub</a></p>
+        </div>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
-    <script type="module" src="app.js"></script>
 </body>
 </html>

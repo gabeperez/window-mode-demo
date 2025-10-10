@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Window Mode Demo - 3D Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="container">
+        <canvas id="webglCanvas"></canvas>
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="faceCanvas"></canvas>
+        
+        <div id="instructions">
+            <h1>3D Window Mode Demo</h1>
+            <p>Allow camera access and move your head to look around the 3D space!</p>
+            <button id="startButton">Start Experience</button>
+        </div>
+        
+        <div id="status">Initializing...</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+    <script type="module" src="shapes.js"></script>
+</body>
+</html>
