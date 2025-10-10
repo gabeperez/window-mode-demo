@@ -277,8 +277,8 @@ async function processVideoFrame() {
             const smoothedPos = smoothFacePosition(facePos);
             
             camera.projectionMatrix = createOffAxisProjection(smoothedPos);
-            camera.position.set(smoothedPos.x * 2, smoothedPos.y * 2, 0);
-            camera.lookAt(0, 0, 8);
+            camera.position.set(0, 0, 0);
+            camera.lookAt(0, 0, 1);
             
             updateStatus('Exploring space...');
         }
@@ -294,7 +294,7 @@ async function processVideoFrame() {
         });
     } else {
         camera.position.set(0, 0, 0);
-        camera.lookAt(0, 0, 8);
+        camera.lookAt(0, 0, 1);
         updateStatus('No face detected');
     }
 }
